@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SyntaxSprint — an interactive typing speed and code race game. Type real programming syntax, race an AI ghost, and track your WPM.">
+  <title>SyntaxSprint — Type Real Code. Race the Ghost.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <script>
+    try {
+      var savedPrefs = JSON.parse(localStorage.getItem('syntaxsprint.prefs.v1') || '{}');
+      if (savedPrefs.content === 'prose' || savedPrefs.content === 'words') {
+        document.body.dataset.content = savedPrefs.content;
+      }
+    } catch (error) {
+      /* first visit or storage blocked — keep the default code theme */
+    }
+  </script>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">&#62;_</div>
+        <div class="brand-copy">
+          <h1>Syntax<span>Sprint</span></h1>
+          <p id="brandTag">Type real code. Race the ghost. Break your record.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="soundBtn" class="icon-btn" type="button" aria-pressed="true" title="Toggle keystroke sounds">
+          <span id="soundIcon" aria-hidden="true">&#128266;</span>
+          <span class="icon-label">Sound on</span>
+        </button>
+        <button id="drawerBtn" class="icon-btn" type="button" aria-expanded="false" aria-controls="drawer" title="Open personal bests and history">
+          <span aria-hidden="true">&#127942;</span>
+          <span class="icon-label">Records</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="stack">
+      <section class="panel controls" aria-label="Race settings">
+        <div class="control">
+          <div class="control-label" id="contentLabel">Content</div>
+          <div class="content-switch" id="contentSwitch" role="group" aria-labelledby="contentLabel">
+            <button class="content-btn" type="button" data-content="code" aria-pressed="true">
+              <span class="content-icon" aria-hidden="true">&lt;/&gt;</span>
+              Code
+            </button>
+            <button class="content-btn" type="button" data-content="prose" aria-pressed="false">
+              <span class="content-icon" aria-hidden="true">&#9998;</span>
+              Writing
+            </button>
+            <button class="content-btn" type="button" data-content="words" aria-pressed="false">
+              <span class="content-icon" aria-hidden="true">abc</span>
+              Words
+            </button>
+          </div>
+        </div>
+        <div class="control control-lang">
+          <div class="control-label" id="languageLabel">Language</div>
+          <div class="tabs" id="langTabs" role="tablist" aria-labelledby="languageLabel"></div>
+        </div>
+        <div class="control">
+          <div class="control-label" id="modeLabel">Mode</div>
+          <div class="tabs" id="modeTabs" role="tablist" aria-labelledby="modeLabel"></div>
+        </div>
+        <div class="control control-select">
+          <label class="control-label" for="botSelect">Ghost racer</label>
+          <div class="select-wrap">
+            <select id="botSelect">
+              <option value="solo">Solo practice</option>
+              <option value="beginner">Beginner &middot; 35 WPM</option>
+              <option value="developer" selected>Developer &middot; 65 WPM</option>
+              <option value="tenx">10x Engineer &middot; 100 WPM</option>
+            </select>
+          </div>
+        </div>
+        <div class="control control-switch code-only">
+          <span class="control-label">Typing</span>
+          <label class="switch">
+            <input type="checkbox" id="autoIndent" checked>
+            <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+            <span class="switch-text">Auto-Indent</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel race-panel" aria-label="Race progress">
+        <div class="race-head">
+          <div>
+            <div class="eyebrow" id="raceMode">Quick &middot; 1 snippet</div>
+            <h2 id="raceSnippet">Snippet 1 of 1</h2>
+          </div>
+          <div class="race-status" id="raceStatus" aria-live="polite">Ready &mdash; start typing</div>
+        </div>
+        <div class="lanes">
+          <div class="lane">
+            <div class="lane-head">
+              <span class="lane-name"><span class="lane-dot you"></span>You</span>
+              <span class="lane-value" id="youValue">0 chars</span>
+            </div>
+            <div class="track"><div class="track-fill you" id="youFill"></div></div>
+          </div>
+          <div class="lane" id="botLane">
+            <div class="lane-head">
+              <span class="lane-name"><span class="lane-dot bot"></span><span id="botName">Ghost &middot; Developer 65 WPM</span></span>
+              <span class="lane-value" id="botValue">0 chars</span>
+            </div>
+            <div class="track"><div class="track-fill bot" id="botFill"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="Live statistics">
+        <div class="stat stat-accent">
+          <span class="stat-label">Net WPM</span>
+          <strong id="wpmValue">0</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Accuracy</span>
+          <strong id="accValue">100%</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label" id="timeLabel">Elapsed</span>
+          <strong id="timeValue">0:00</strong>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Errors</span>
+          <strong id="errValue">0</strong>
+        </div>
+      </section>
+
+      <section class="panel editor-card" id="editorCard" aria-label="Code typing area">
+        <div class="editor-head">
+          <div class="file-chip">
+            <span class="dot" aria-hidden="true"></span>
+            <span id="fileName">app.js</span>
+            <span class="snippet-chip" id="snippetTitle">snippet</span>
+          </div>
+          <div class="hint-row">
+            <span class="hint-chip hint-code"><kbd>Tab</kbd> indent</span>
+            <span class="hint-chip hint-code"><kbd>Enter</kbd> new line</span>
+            <span class="hint-chip hint-code" id="autoIndentChip">Auto-indent on</span>
+            <span class="hint-chip hint-prose">One continuous passage</span>
+            <span class="hint-chip hint-words"><kbd>Space</kbd> next word</span>
+          </div>
+        </div>
+        <div class="editor" id="editor" tabindex="0" role="textbox" aria-multiline="true" aria-label="Type the code shown here" aria-describedby="editorHelp">
+          <div class="gutter" id="gutter" aria-hidden="true"></div>
+          <pre class="code" id="code" aria-hidden="true"></pre>
+        </div>
+        <div class="editor-foot">
+          <p id="editorHelp">Start typing anywhere &mdash; the timer and the ghost start on your first keystroke.</p>
+          <button class="ghost-btn small" id="restartBtn" type="button">&#8635; Restart round</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-foot">
+      <span>SyntaxSprint &middot; vanilla HTML, CSS &amp; JavaScript</span>
+      <span id="footNote">Built for developers who type braces for fun.</span>
+    </footer>
+  </div>
+
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle" tabindex="-1">
+      <div class="result-top">
+        <span class="eyebrow" id="resultMode">Quick &middot; JavaScript</span>
+        <span class="result-badge" id="resultBadge">Win</span>
+      </div>
+      <h2 id="resultTitle">Round complete</h2>
+      <div class="result-hero">
+        <div class="hero-number"><span id="finalWpm">0</span><span class="hero-unit">WPM</span></div>
+        <div class="hero-note" id="heroNote">Net words per minute</div>
+      </div>
+      <dl class="result-grid">
+        <div><dt>Accuracy</dt><dd id="finalAcc">0%</dd></div>
+        <div><dt>Errors</dt><dd id="finalErrors">0</dd></div>
+        <div><dt id="charsLabel">Correct chars</dt><dd id="finalChars">0</dd></div>
+        <div><dt>Time</dt><dd id="finalTime">0:00</dd></div>
+      </dl>
+      <div class="missed">
+        <h3>Most missed characters</h3>
+        <div class="miss-chips" id="missChips"></div>
+      </div>
+      <div class="result-actions">
+        <button id="nextBtn" class="primary-btn" type="button">Next snippet <kbd>&#8629;</kbd></button>
+        <button id="retryBtn" class="ghost-btn" type="button">Retry same <kbd>Tab</kbd> + <kbd>&#8629;</kbd></button>
+      </div>
+      <p class="result-hint">Press <kbd>Enter</kbd> for a fresh run, <kbd>Tab</kbd>+<kbd>Enter</kbd> to retry this one.</p>
+    </div>
+  </div>
+
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+  <aside class="drawer" id="drawer" aria-label="Personal bests and recent races" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>Your records</h2>
+      <button id="drawerClose" class="icon-btn square" type="button" aria-label="Close records">&#10005;</button>
+    </div>
+    <div class="drawer-body">
+      <section class="drawer-section">
+        <h3>Personal bests</h3>
+        <ul class="pb-list" id="pbList"></ul>
+      </section>
+      <section class="drawer-section">
+        <div class="drawer-section-head">
+          <h3>Recent races</h3>
+          <button id="clearHistory" class="ghost-btn tiny" type="button">Clear</button>
+        </div>
+        <ul class="history-list" id="historyList"></ul>
+      </section>
+    </div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
